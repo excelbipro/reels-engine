@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg > /dev/null
-          pip install -q requests edge-tts
+          pip install -q requests edge-tts pillow
 
       - name: Render the reel
         env:
