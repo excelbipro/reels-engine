@@ -1,7 +1,11 @@
 name: Render reel
 
-# Started by Make (repository_dispatch, event type "render") or by hand for a test.
+# Started by Make (repository_dispatch, event type "render"), by pushing a job file
+# to jobs/ (custom scripts), or by hand for a test.
 on:
+  push:
+    branches: [main]
+    paths: ["jobs/*.json"]
   repository_dispatch:
     types: [render]
   workflow_dispatch:
@@ -23,6 +27,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Install tools
         run: |
@@ -35,7 +41,14 @@ jobs:
           PAYLOAD: ${{ github.event_name == 'repository_dispatch' && toJSON(github.event.client_payload) || inputs.payload }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           DEFAULT_VOICE_ID: ${{ vars.VOICE_ID || 'pNInz6obpgDQGcFmaJgB' }}
-        run: python render.py
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            JOB=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- jobs/ | head -1)
+            echo "Rendering job file: $JOB"
+            python render.py "$JOB"
+          else
+            python render.py
+          fi
 
       - name: Publish to the public "videos" branch (served by GitHub Pages)
         run: |

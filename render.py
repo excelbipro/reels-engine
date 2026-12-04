@@ -116,13 +116,13 @@ def tts_elevenlabs(text, voice_id, key, out_mp3):
     return words
 
 
-def tts_edge(text, out_mp3):
+def tts_edge(text, out_mp3, edge_voice=None):
     import asyncio
     import edge_tts
 
     async def go():
         words, audio = [], bytearray()
-        comm = edge_tts.Communicate(text, EDGE_VOICE, rate="+6%", boundary="WordBoundary")
+        comm = edge_tts.Communicate(text, edge_voice or EDGE_VOICE, rate="+6%", boundary="WordBoundary")
         async for chunk in comm.stream():
             if chunk["type"] == "audio":
                 audio.extend(chunk["data"])
@@ -145,6 +145,70 @@ def tts_mock(text, out_mp3):
     run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
          "-t", f"{t + 0.3:.2f}", "-c:a", "libmp3lame", out_mp3])
     return words
+
+
+DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+# second voice for two-person scripts (ElevenLabs "Brian"); Hindi fallbacks for the free voice
+DEFAULT_VOICE_2 = os.environ.get("DEFAULT_VOICE_ID_2", "nPczCjzI2devNBz1zQrb")
+EDGE_HI = ["hi-IN-MadhurNeural", "hi-IN-SwaraNeural"]
+EDGE_EN = ["en-IN-PrabhatNeural", "en-IN-NeerjaNeural"]
+
+
+def parse_dialogue(script):
+    """'Name: line' lines -> [(speaker, text)]. Lines in [brackets] are stage notes and are not spoken."""
+    lines = []
+    for raw in script.splitlines():
+        t = raw.strip()
+        if not t or (t.startswith("[") and t.endswith("]")):
+            continue
+        m = re.match(r"^([^:：]{1,25})[:：]\s*(.+)$", t)
+        if not m:
+            return None
+        lines.append((m.group(1).strip(), m.group(2).strip()))
+    speakers = []
+    for sp, _ in lines:
+        if sp not in speakers:
+            speakers.append(sp)
+    return lines if len(lines) >= 2 and 2 <= len(speakers) <= 3 else None
+
+
+def make_dialogue_voice(lines, voices, out_mp3, work):
+    speakers = []
+    for sp, _ in lines:
+        if sp not in speakers:
+            speakers.append(sp)
+    hindi = any(DEVANAGARI.search(t) for _, t in lines)
+    edge_list = EDGE_HI if hindi else EDGE_EN
+    defaults = [voices.get(sp) for sp in speakers]
+    el_ids = [d or [DEFAULT_VOICE_2, DEFAULT_VOICE, DEFAULT_VOICE_2][i] for i, d in enumerate(defaults)]
+    key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    mock = os.environ.get("MOCK_TTS") == "1"
+    gap = 0.35
+    words, parts, t0, engine = [], [], 0.0, None
+    for n, (sp, text) in enumerate(lines):
+        idx = speakers.index(sp)
+        part = work / f"line{n}.mp3"
+        w = None
+        if mock:
+            w, engine = tts_mock(text, part), "mock"
+        elif key and engine != "edge":
+            try:
+                w, engine = tts_elevenlabs(text, el_ids[idx], key, part), "elevenlabs"
+            except Exception as e:
+                log("ElevenLabs failed, using free Edge voices:", e)
+        if w is None:
+            w, engine = tts_edge(text, part, edge_list[idx % len(edge_list)]), "edge"
+        wav = work / f"line{n}.wav"
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(part), "-af", f"apad=pad_dur={gap}",
+             "-ar", "48000", "-ac", "2", str(wav)])
+        words += [(x, a + t0, b + t0) for x, a, b in w]
+        parts.append(wav)
+        t0 += probe_duration(wav)
+    lst = work / "lines.txt"
+    lst.write_text("".join(f"file '{p}'\n" for p in parts))
+    run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
+         "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3)])
+    return words, engine + "-dialogue"
 
 
 def make_voice(text, voice_id, out_mp3):
@@ -182,7 +246,7 @@ def chunk_words(words, max_words=3, max_chars=18):
     for w in words:
         cur.append(w)
         text = " ".join(x[0] for x in cur)
-        if len(cur) >= max_words or len(text) >= max_chars or re.search(r"[.,!?;:]$", w[0]):
+        if len(cur) >= max_words or len(text) >= max_chars or re.search(r"[.,!?;:।]$", w[0]):
             chunks.append(cur)
             cur = []
     if cur:
@@ -357,7 +421,11 @@ def main():
 
     # 1. voice
     voice = work / "voice.mp3"
-    words, engine = make_voice(script, p.get("voice_id"), voice)
+    dialogue = parse_dialogue(script)
+    if dialogue:
+        words, engine = make_dialogue_voice(dialogue, p.get("voices") or {}, voice, work)
+    else:
+        words, engine = make_voice(script, p.get("voice_id"), voice)
     vdur = probe_duration(voice)
     voice_end = round(vdur + 0.4, 2)
     total = round(voice_end + END_CARD, 2)
