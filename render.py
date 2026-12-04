@@ -178,14 +178,20 @@ SLIDE_RE = re.compile(r"^#?\s*(\d{1,2})\s*[.:)：-]\s*(.+)$")
 def parse_slides(script):
     """'#1: line' per image (slide mode). Returns [text, ...] in order, or None."""
     rows = []
-    for raw in script.splitlines():
-        t = raw.strip()
-        if not t:
-            continue
-        m = SLIDE_RE.match(t)
-        if not m:
-            return None
-        rows.append((int(m.group(1)), m.group(2).strip()))
+    text = script.strip()
+    if "\n" not in text and re.match(r"^#\s*1\s*[:：]", text):
+        # one-line form: "#1: ... #2: ... #3: ..."
+        rows = [(int(n), t.strip()) for n, t in
+                re.findall(r"#\s*(\d{1,2})\s*[:：]\s*(.*?)(?=\s*#\s*\d{1,2}\s*[:：]|$)", text, re.S)]
+    else:
+        for raw in text.splitlines():
+            t = raw.strip()
+            if not t:
+                continue
+            m = SLIDE_RE.match(t)
+            if not m:
+                return None
+            rows.append((int(m.group(1)), m.group(2).strip()))
     if len(rows) < 2:
         return None
     return [t for _, t in sorted(rows, key=lambda r: r[0])]
