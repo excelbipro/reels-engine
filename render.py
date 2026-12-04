@@ -416,10 +416,7 @@ def main():
     inputs = ["-i", base, "-i", voice]
     vf = f"[0:v]ass={ass}:fontsdir={FONTS}[sv]"
     last = "[sv]"
-    if logo_path:
-        inputs += ["-i", logo_path]
-        vf += f";[2:v]scale=170:-1,format=rgba[lg];{last}[lg]overlay=60:70:enable='lt(t,{voice_end})'[lv]"
-        last = "[lv]"
+    # logo is shown on the end card (corner logo removed: screenshots often already show it)
     final = out_dir / f"{name}.mp4"
     run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", vf + f";{last}format=yuv420p[v]",
          "-map", "[v]", "-map", "1:a", "-af", "apad", "-t", f"{total:.2f}",
