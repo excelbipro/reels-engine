@@ -1,0 +1,61 @@
+name: Render reel
+
+# Started by Make (repository_dispatch, event type "render") or by hand for a test.
+on:
+  repository_dispatch:
+    types: [render]
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: "JSON payload (name, script, hook, handle, clips, logo_url, accent)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-videos
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q requests edge-tts
+
+      - name: Render the reel
+        env:
+          PAYLOAD: ${{ github.event_name == 'repository_dispatch' && toJSON(github.event.client_payload) || inputs.payload }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          DEFAULT_VOICE_ID: ${{ vars.VOICE_ID || 'pNInz6obpgDQGcFmaJgB' }}
+        run: python render.py
+
+      - name: Publish to the public "videos" branch (served by GitHub Pages)
+        run: |
+          set -e
+          git config --global user.name "reels-engine"
+          git config --global user.email "reels-engine@users.noreply.github.com"
+          REPO_URL="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if git clone -q --depth 1 --branch videos "$REPO_URL" pub; then :; else
+            mkdir pub && cd pub && git init -q && git checkout -q -b videos && git remote add origin "$REPO_URL" && cd ..
+          fi
+          mkdir -p pub/v
+          cp out/*.mp4 out/*.jpg pub/v/
+          cd pub
+          # keep only the newest 40 videos so the site stays small
+          ls -t v/*.mp4 | tail -n +41 | while read f; do rm -f "$f" "${f%.mp4}.jpg"; done
+          touch .nojekyll
+          echo '<html><body style="font-family:sans-serif">Reels Engine video storage.</body></html>' > index.html
+          # one fresh commit each time, so old videos don't pile up in history
+          git checkout -q --orphan publish
+          git add -A
+          git commit -q -m "videos $(date -u +%F-%H%M)"
+          git push -q -f origin publish:videos
+          echo "Published: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/v/"
