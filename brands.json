@@ -1,0 +1,29 @@
+{
+  "RankPotential": {
+    "accent": "#F2B705",
+    "wordmark": [["Rank", "#FFFFFF"], ["Potential", "#F2B705"]],
+    "tagline": "AI exam practice for JEE • NEET • UPSC • CBSE",
+    "strip": "FREE on Google Play  •  Link in bio",
+    "end_cta": "Download FREE on Google Play",
+    "end_sub": "Tap the link in bio  •  Search \"RankPotential\"",
+    "bg": "#0B1430"
+  },
+  "ExcelBIPro": {
+    "accent": "#E8B04A",
+    "wordmark": [["ExcelBI", "#FFFFFF"], ["Pro", "#E8B04A"]],
+    "tagline": "Stop using AI randomly. Start thinking in systems.",
+    "strip": "FREE consultation  •  excelbipro.com",
+    "end_cta": "Book your FREE Consultation",
+    "end_sub": "excelbipro.com  •  WhatsApp us  •  Link in bio",
+    "bg": "#0B2E25"
+  },
+  "LoopAndBloom": {
+    "accent": "#FF8FB1",
+    "wordmark": [["Loop ", "#FFFFFF"], ["& Bloom", "#FF8FB1"]],
+    "tagline": "Handmade crochet toys & gifts",
+    "strip": "Order on WhatsApp  •  Link in bio",
+    "end_cta": "DM or WhatsApp to order",
+    "end_sub": "loopandbloom.in  •  Link in bio",
+    "bg": "#3A1630"
+  }
+}

@@ -29,11 +29,13 @@ from pathlib import Path
 import requests
 
 W, H, FPS = 1080, 1920, 30
-CARD_W, CARD_H, CARD_Y = 960, 1420, 130  # media card area; captions live below it
+CARD_W, CARD_H, CARD_Y = 940, 1340, 120  # media card area; captions live below it
 HERE = Path(__file__).resolve().parent
 FONTS = HERE / "fonts"
 DEFAULT_VOICE = os.environ.get("DEFAULT_VOICE_ID", "pNInz6obpgDQGcFmaJgB")  # ElevenLabs "Adam"
 EDGE_VOICE = os.environ.get("EDGE_VOICE", "en-IN-PrabhatNeural")
+END_CARD = 3.8  # seconds of branded end card after the voiceover
+BRANDS = json.loads((HERE / "brands.json").read_text()) if (HERE / "brands.json").exists() else {}
 
 
 def log(*a):
@@ -188,7 +190,7 @@ def chunk_words(words, max_words=3, max_chars=18):
     return chunks
 
 
-def build_ass(words, hook, handle, total, accent, path):
+def build_ass(words, hook, handle, total, accent, path, strip="", voice_end=None):
     accent_c = ass_color(accent)
     white, black = ass_color("#FFFFFF"), ass_color("#000000")
     dark = ass_color("#111111")
@@ -201,7 +203,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,Poppins ExtraBold,78,{accent_c},{white},{ass_color('#0B0B0B','30')},{ass_color('#0B0B0B','30')},0,0,0,0,100,100,0,0,3,20,0,2,70,70,215,1
+Style: Sub,Poppins ExtraBold,78,{accent_c},{white},{ass_color('#0B0B0B','30')},{ass_color('#0B0B0B','30')},0,0,0,0,100,100,0,0,3,20,0,2,70,70,285,1\nStyle: Strip,Poppins SemiBold,44,{dark},{dark},{accent_c},{accent_c},0,0,0,0,100,100,0,0,3,14,0,2,60,60,150,1
 Style: Hook,Poppins ExtraBold,88,{dark},{dark},{accent_c},{accent_c},0,0,0,0,100,100,0,0,3,26,0,8,90,90,330,1
 Style: Handle,Poppins SemiBold,40,{white},{white},{black},{ass_color('#000000','80')},0,0,0,0,100,100,0,0,1,3,1,2,60,60,70,1
 
@@ -212,12 +214,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     hook_end = 3.6
     if hook:
         ev.append(f"Dialogue: 2,{ts(0.15)},{ts(hook_end)},Hook,,0,0,0,,{{\\fad(180,220)}}{esc(hook.upper())}")
+    voice_end = voice_end or total
     if handle:
-        ev.append(f"Dialogue: 1,{ts(0)},{ts(total)},Handle,,0,0,0,,{esc(handle)}")
+        ev.append(f"Dialogue: 1,{ts(0)},{ts(voice_end)},Handle,,0,0,0,,{esc(handle)}")
+    if strip:
+        ev.append(f"Dialogue: 1,{ts(0)},{ts(voice_end)},Strip,,0,0,0,,{esc(strip)}")
     chunks = chunk_words(words)
     for i, c in enumerate(chunks):
         start = c[0][1]
-        end = chunks[i + 1][0][1] if i + 1 < len(chunks) else min(total, c[-1][2] + 0.6)
+        end = chunks[i + 1][0][1] if i + 1 < len(chunks) else min(voice_end, c[-1][2] + 0.6)
         if start < hook_end - 0.2:  # keep the hook screen clean; captions start after it
             if end <= hook_end:
                 continue
@@ -257,6 +262,79 @@ def segment_video(vid, dur, out, offset):
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-r", FPS, out])
 
 
+# ---------------------------------------------------------------- end card
+def hex_rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def make_end_card(cfg, brand, accent, logo_path, out_png):
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    bg = hex_rgb(cfg.get("bg", "#111111"))
+    img = Image.new("RGB", (W, H), bg)
+    # soft accent glow
+    glow = Image.new("RGB", (W, H), (0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse((W * 0.1, H * 0.25, W * 0.9, H * 0.6), fill=hex_rgb(accent))
+    glow = glow.filter(ImageFilter.GaussianBlur(220))
+    img = Image.blend(img, Image.composite(glow, img, glow.convert("L")), 0.35)
+    d = ImageDraw.Draw(img)
+    xb = str(FONTS / "Poppins-ExtraBold.ttf")
+    sb = str(FONTS / "Poppins-SemiBold.ttf")
+
+    def center_text(y, text, font, fill):
+        w = d.textlength(text, font=font)
+        d.text(((W - w) / 2, y), text, font=font, fill=fill)
+
+    y = 560
+    if logo_path:
+        try:
+            lg = Image.open(logo_path).convert("RGBA")
+            lg.thumbnail((420, 300), Image.LANCZOS)
+            img.paste(lg, ((W - lg.width) // 2, y - lg.height - 40), lg)
+        except Exception as e:
+            log("end-card logo skipped:", e)
+    # wordmark in brand colours, auto-sized to fit
+    parts = cfg.get("wordmark") or [[brand, "#FFFFFF"]]
+    size = 150
+    while size > 60:
+        f = ImageFont.truetype(xb, size)
+        if sum(d.textlength(t, font=f) for t, _ in parts) <= W - 140:
+            break
+        size -= 6
+    total_w = sum(d.textlength(t, font=f) for t, _ in parts)
+    x = (W - total_w) / 2
+    for t, col in parts:
+        d.text((x, y), t, font=f, fill=hex_rgb(col))
+        x += d.textlength(t, font=f)
+    y += size + 50
+    if cfg.get("tagline"):
+        center_text(y, cfg["tagline"], ImageFont.truetype(sb, 38), (215, 220, 230))
+        y += 120
+    # call-to-action button
+    cta = cfg.get("end_cta", "")
+    if cta:
+        fc = ImageFont.truetype(xb, 54)
+        tw = d.textlength(cta, font=fc)
+        bw, bh = tw + 110, 130
+        bx, by = (W - bw) / 2, y
+        d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=65, fill=hex_rgb(accent))
+        d.text((bx + 55, by + 30), cta, font=fc, fill=(17, 17, 17))
+        y += bh + 60
+    if cfg.get("end_sub"):
+        center_text(y, cfg["end_sub"], ImageFont.truetype(sb, 40), (255, 255, 255))
+    img.save(out_png)
+    return out_png
+
+
+def segment_fullframe(img, dur, out):
+    frames = max(1, int(round(dur * FPS)))
+    fc = (f"[0:v]scale={W*2}:{H*2},zoompan=z='min(1.0+0.04*on/{frames},1.04)':x='iw/2-(iw/zoom/2)':"
+          f"y='ih/2-(ih/zoom/2)':d={frames}:s={W}x{H}:fps={FPS},fade=t=in:st=0:d=0.35,format=yuv420p[v]")
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", img, "-filter_complex", fc, "-map", "[v]",
+         "-frames:v", frames, "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-r", FPS, out])
+
+
 # ---------------------------------------------------------------- main
 def main():
     raw = Path(sys.argv[1]).read_text() if len(sys.argv) > 1 else os.environ.get("PAYLOAD", "{}")
@@ -265,7 +343,9 @@ def main():
     script = p["script"].strip()
     hook = (p.get("hook") or "").strip()
     handle = (p.get("handle") or "").strip()
-    accent = p.get("accent") or "#F5B700"
+    brand = (p.get("brand") or "").strip()
+    cfg = BRANDS.get(brand, {})
+    accent = cfg.get("accent") or p.get("accent") or "#F5B700"
     clips = [c.strip() for c in (p.get("clips") or "").split(",") if c.strip().startswith("http")]
     logo_url = (p.get("logo_url") or "").strip()
     if not clips:
@@ -279,7 +359,8 @@ def main():
     voice = work / "voice.mp3"
     words, engine = make_voice(script, p.get("voice_id"), voice)
     vdur = probe_duration(voice)
-    total = round(vdur + 0.7, 2)
+    voice_end = round(vdur + 0.4, 2)
+    total = round(voice_end + END_CARD, 2)
     log(f"voice={engine} duration={vdur:.1f}s words={len(words)}")
 
     # 2. media (download each distinct URL once)
@@ -300,7 +381,7 @@ def main():
 
     # 3. one segment per clip slot, equal length
     n = len(media)
-    seg = total / n
+    seg = voice_end / n
     seg_files = []
     for i, (path, vid) in enumerate(media):
         out = work / f"seg{i:02d}.mp4"
@@ -311,6 +392,17 @@ def main():
         else:
             segment_image(path, seg, out, i)
         seg_files.append(out)
+    # branded end card
+    logo_path = None
+    if logo_url:
+        try:
+            logo_path = download(logo_url, work / "logo")
+        except Exception as e:
+            log("logo skipped:", e)
+    end_png = make_end_card(cfg, brand or "", accent, logo_path, work / "end.png")
+    end_mp4 = work / "end.mp4"
+    segment_fullframe(end_png, END_CARD, end_mp4)
+    seg_files.append(end_mp4)
     lst = work / "list.txt"
     lst.write_text("".join(f"file '{f}'\n" for f in seg_files))
     base = work / "base.mp4"
@@ -318,23 +410,19 @@ def main():
 
     # 4. captions + hook + handle
     ass = work / "subs.ass"
-    build_ass(words, hook, handle, total, accent, ass)
+    build_ass(words, hook, handle, total, accent, ass, strip=cfg.get("strip", ""), voice_end=voice_end)
 
     # 5. final mix: logo, captions, voice -> Instagram-ready MP4
     inputs = ["-i", base, "-i", voice]
     vf = f"[0:v]ass={ass}:fontsdir={FONTS}[sv]"
     last = "[sv]"
-    if logo_url:
-        try:
-            logo = download(logo_url, work / "logo")
-            inputs += ["-i", logo]
-            vf += f";[2:v]scale=170:-1,format=rgba[lg];{last}[lg]overlay=60:70[lv]"
-            last = "[lv]"
-        except Exception as e:
-            log("logo skipped:", e)
+    if logo_path:
+        inputs += ["-i", logo_path]
+        vf += f";[2:v]scale=170:-1,format=rgba[lg];{last}[lg]overlay=60:70:enable='lt(t,{voice_end})'[lv]"
+        last = "[lv]"
     final = out_dir / f"{name}.mp4"
     run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", vf + f";{last}format=yuv420p[v]",
-         "-map", "[v]", "-map", "1:a", "-t", f"{total:.2f}",
+         "-map", "[v]", "-map", "1:a", "-af", "apad", "-t", f"{total:.2f}",
          "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-b:v", "4500k", "-maxrate", "5000k",
          "-bufsize", "10000k", "-g", str(FPS * 2), "-r", FPS,
          "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", final])
