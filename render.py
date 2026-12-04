@@ -172,7 +172,26 @@ def parse_dialogue(script):
     return lines if len(lines) >= 2 and 2 <= len(speakers) <= 3 else None
 
 
-def make_dialogue_voice(lines, voices, out_mp3, work):
+SLIDE_RE = re.compile(r"^#?\s*(\d{1,2})\s*[.:)：-]\s*(.+)$")
+
+
+def parse_slides(script):
+    """'#1: line' per image (slide mode). Returns [text, ...] in order, or None."""
+    rows = []
+    for raw in script.splitlines():
+        t = raw.strip()
+        if not t:
+            continue
+        m = SLIDE_RE.match(t)
+        if not m:
+            return None
+        rows.append((int(m.group(1)), m.group(2).strip()))
+    if len(rows) < 2:
+        return None
+    return [t for _, t in sorted(rows, key=lambda r: r[0])]
+
+
+def make_dialogue_voice(lines, voices, out_mp3, work, single_voice=None, durs=None):
     speakers = []
     for sp, _ in lines:
         if sp not in speakers:
@@ -181,6 +200,8 @@ def make_dialogue_voice(lines, voices, out_mp3, work):
     edge_list = EDGE_HI if hindi else EDGE_EN
     defaults = [voices.get(sp) for sp in speakers]
     el_ids = [d or [DEFAULT_VOICE_2, DEFAULT_VOICE, DEFAULT_VOICE_2][i] for i, d in enumerate(defaults)]
+    if single_voice:
+        el_ids = [single_voice] * len(speakers)
     key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
     mock = os.environ.get("MOCK_TTS") == "1"
     gap = 0.35
@@ -203,12 +224,15 @@ def make_dialogue_voice(lines, voices, out_mp3, work):
              "-ar", "48000", "-ac", "2", str(wav)])
         words += [(x, a + t0, b + t0) for x, a, b in w]
         parts.append(wav)
-        t0 += probe_duration(wav)
+        d = probe_duration(wav)
+        if durs is not None:
+            durs.append(d)
+        t0 += d
     lst = work / "lines.txt"
     lst.write_text("".join(f"file '{p}'\n" for p in parts))
     run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
          "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3)])
-    return words, engine + "-dialogue"
+    return words, engine + ("-slides" if single_voice else "-dialogue")
 
 
 def make_voice(text, voice_id, out_mp3):
@@ -308,10 +332,11 @@ def compose_filter(src):
             f"[bg][fg]overlay=(W-w)/2:{CARD_Y}+({CARD_H}-h)/2")
 
 
-def segment_image(img, dur, out, idx):
+def segment_image(img, dur, out, idx, zoom=0.10):
     frames = max(1, int(round(dur * FPS)))
     zin = idx % 2 == 0  # alternate slow zoom-in / zoom-out
-    z = f"min(1.0+0.10*on/{frames},1.10)" if zin else f"max(1.10-0.10*on/{frames},1.0)"
+    z = (f"min(1.0+{zoom}*on/{frames},{1 + zoom})" if zin
+         else f"max({1 + zoom}-{zoom}*on/{frames},1.0)")
     fc = (compose_filter("0:v") + f",scale={W*2}:{H*2},"
           f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={W}x{H}:fps={FPS},"
           f"format=yuv420p[v]")
@@ -421,8 +446,14 @@ def main():
 
     # 1. voice
     voice = work / "voice.mp3"
-    dialogue = parse_dialogue(script)
-    if dialogue:
+    slides = parse_slides(script)
+    line_durs = []
+    dialogue = None if slides else parse_dialogue(script)
+    if slides:
+        hook = ""  # the slide's own headline is the hook; don't cover it
+        words, engine = make_dialogue_voice([("N", t) for t in slides], {}, voice, work,
+                                            single_voice=p.get("voice_id") or DEFAULT_VOICE, durs=line_durs)
+    elif dialogue:
         words, engine = make_dialogue_voice(dialogue, p.get("voices") or {}, voice, work)
     else:
         words, engine = make_voice(script, p.get("voice_id"), voice)
@@ -447,18 +478,23 @@ def main():
     if not media:
         raise SystemExit("None of the photos/videos could be downloaded")
 
-    # 3. one segment per clip slot, equal length
-    n = len(media)
-    seg = voice_end / n
+    # 3. segments: slide mode = one image per voice line (in order); otherwise equal slots
+    if slides:
+        plan = [(media[min(i, len(media) - 1)], d) for i, d in enumerate(line_durs)]
+        plan[-1] = (plan[-1][0], plan[-1][1] + (voice_end - sum(line_durs)))
+        if len(slides) != len(media):
+            log(f"note: {len(slides)} voice lines for {len(media)} images")
+    else:
+        plan = [(m, voice_end / len(media)) for m in media]
     seg_files = []
-    for i, (path, vid) in enumerate(media):
+    for i, ((path, vid), seg) in enumerate(plan):
         out = work / f"seg{i:02d}.mp4"
         if vid:
             d = probe_duration(path)
             offset = (i * seg) % max(d - seg, 1) if d > seg else 0
             segment_video(path, seg, out, offset)
         else:
-            segment_image(path, seg, out, i)
+            segment_image(path, seg, out, i, zoom=0.04 if slides else 0.10)
         seg_files.append(out)
     # branded end card
     logo_path = None
