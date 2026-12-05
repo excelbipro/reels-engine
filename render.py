@@ -206,7 +206,7 @@ def parse_slides(script):
 WAIT_RE = re.compile(r"\[wait\s+(\d+(?:\.\d+)?)\]", re.I)
 
 
-def make_dialogue_voice(lines, voices, out_mp3, work, single_voice=None, durs=None, waits=None):
+def make_dialogue_voice(lines, voices, out_mp3, work, single_voice=None, durs=None, waits=None, speed=1.0):
     speakers = []
     for sp, _ in lines:
         if sp not in speakers:
@@ -237,9 +237,9 @@ def make_dialogue_voice(lines, voices, out_mp3, work, single_voice=None, durs=No
         if w is None:
             w, engine = tts_edge(text, part, edge_list[idx % len(edge_list)]), "edge"
         wav = work / f"line{n}.wav"
-        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(part), "-af", f"apad=pad_dur={gap + extra}",
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(part), "-af", (f"atempo={speed}," if speed != 1.0 else "") + f"apad=pad_dur={gap + extra}",
              "-ar", "48000", "-ac", "2", str(wav)])
-        words += [(x, a + t0, b + t0) for x, a, b in w]
+        words += [(x, a / speed + t0, b / speed + t0) for x, a, b in w]
         parts.append(wav)
         d = probe_duration(wav)
         if extra and waits is not None:
@@ -483,7 +483,8 @@ def main():
             hook = ""  # the slide's own headline is the hook; don't cover it
         words, engine = make_dialogue_voice([("N", t) for _, t in slides], {}, voice, work,
                                             single_voice=p.get("voice_id") or DEFAULT_VOICE,
-                                            durs=line_durs, waits=waits)
+                                            durs=line_durs, waits=waits,
+                                            speed=float(p.get("speed") or 1.0))
     elif dialogue:
         words, engine = make_dialogue_voice(dialogue, p.get("voices") or {}, voice, work)
     else:
