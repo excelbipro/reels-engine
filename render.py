@@ -172,32 +172,41 @@ def parse_dialogue(script):
     return lines if len(lines) >= 2 and 2 <= len(speakers) <= 3 else None
 
 
-SLIDE_RE = re.compile(r"^#?\s*(\d{1,2})\s*[.:)：-]\s*(.+)$")
+SLIDE_TAG = r"#\s*(\d{1,2}(?:\s*[-,]\s*\d{1,2})*)\s*[:：]"
+
+
+SLIDE_TAG_NC = r"#\s*\d{1,2}(?:\s*[-,]\s*\d{1,2})*\s*[:：]"
+
+
+def _imgs(tag):
+    out = []
+    for part in tag.split(","):
+        part = part.strip()
+        if "-" in part:
+            a, b = [int(x) for x in part.split("-")]
+            out += list(range(a, b + 1))
+        else:
+            out.append(int(part))
+    return out
 
 
 def parse_slides(script):
-    """'#1: line' per image (slide mode). Returns [text, ...] in order, or None."""
-    rows = []
+    """Slide mode. Each voice line starts with the image number(s) it shows:
+    '#1: ...', '#5-7: ...' (images 5,6,7 share the line), '#31,32: ...'.
+    Lines may also be on one line. Returns [(image_numbers, text), ...] or None."""
     text = script.strip()
-    if "\n" not in text and re.match(r"^#\s*1\s*[:：]", text):
-        # one-line form: "#1: ... #2: ... #3: ..."
-        rows = [(int(n), t.strip()) for n, t in
-                re.findall(r"#\s*(\d{1,2})\s*[:：]\s*(.*?)(?=\s*#\s*\d{1,2}\s*[:：]|$)", text, re.S)]
-    else:
-        for raw in text.splitlines():
-            t = raw.strip()
-            if not t:
-                continue
-            m = SLIDE_RE.match(t)
-            if not m:
-                return None
-            rows.append((int(m.group(1)), m.group(2).strip()))
-    if len(rows) < 2:
+    if not re.match(r"^" + SLIDE_TAG, text):
         return None
-    return [t for _, t in sorted(rows, key=lambda r: r[0])]
+    rows = [(_imgs(tag), t.strip()) for tag, t in
+            re.findall(SLIDE_TAG + r"\s*(.*?)(?=\s*" + SLIDE_TAG_NC + r"|$)", text, re.S)]
+    rows = [r for r in rows if r[1]]
+    return rows if len(rows) >= 2 else None
 
 
-def make_dialogue_voice(lines, voices, out_mp3, work, single_voice=None, durs=None):
+WAIT_RE = re.compile(r"\[wait\s+(\d+(?:\.\d+)?)\]", re.I)
+
+
+def make_dialogue_voice(lines, voices, out_mp3, work, single_voice=None, durs=None, waits=None):
     speakers = []
     for sp, _ in lines:
         if sp not in speakers:
@@ -214,6 +223,8 @@ def make_dialogue_voice(lines, voices, out_mp3, work, single_voice=None, durs=No
     words, parts, t0, engine = [], [], 0.0, None
     for n, (sp, text) in enumerate(lines):
         idx = speakers.index(sp)
+        extra = sum(float(x) for x in WAIT_RE.findall(text))
+        text = WAIT_RE.sub("", text).strip()
         part = work / f"line{n}.mp3"
         w = None
         if mock:
@@ -226,11 +237,13 @@ def make_dialogue_voice(lines, voices, out_mp3, work, single_voice=None, durs=No
         if w is None:
             w, engine = tts_edge(text, part, edge_list[idx % len(edge_list)]), "edge"
         wav = work / f"line{n}.wav"
-        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(part), "-af", f"apad=pad_dur={gap}",
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(part), "-af", f"apad=pad_dur={gap + extra}",
              "-ar", "48000", "-ac", "2", str(wav)])
         words += [(x, a + t0, b + t0) for x, a, b in w]
         parts.append(wav)
         d = probe_duration(wav)
+        if extra and waits is not None:
+            waits.append((t0 + d - gap - extra, t0 + d - gap))
         if durs is not None:
             durs.append(d)
         t0 += d
@@ -330,7 +343,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 # ---------------------------------------------------------------- visuals
-def compose_filter(src):
+def compose_filter(src, full=False):
+    if full:  # already a 9:16 design: use the whole screen
+        return f"[{src}]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
     # blurred, darkened fill behind the media so any shape fits 9:16 cleanly
     return (f"[{src}]split[a][b];"
             f"[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=28:2,eq=brightness=-0.18[bg];"
@@ -343,7 +358,14 @@ def segment_image(img, dur, out, idx, zoom=0.10):
     zin = idx % 2 == 0  # alternate slow zoom-in / zoom-out
     z = (f"min(1.0+{zoom}*on/{frames},{1 + zoom})" if zin
          else f"max({1 + zoom}-{zoom}*on/{frames},1.0)")
-    fc = (compose_filter("0:v") + f",scale={W*2}:{H*2},"
+    full = False
+    try:
+        from PIL import Image
+        iw, ih = Image.open(img).size
+        full = abs(ih / iw - H / W) < 0.06
+    except Exception:
+        pass
+    fc = (compose_filter("0:v", full) + f",scale={W*2}:{H*2},"
           f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={W}x{H}:fps={FPS},"
           f"format=yuv420p[v]")
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", img, "-filter_complex", fc, "-map", "[v]",
@@ -455,10 +477,13 @@ def main():
     slides = parse_slides(script)
     line_durs = []
     dialogue = None if slides else parse_dialogue(script)
+    waits = []
     if slides:
-        hook = ""  # the slide's own headline is the hook; don't cover it
-        words, engine = make_dialogue_voice([("N", t) for t in slides], {}, voice, work,
-                                            single_voice=p.get("voice_id") or DEFAULT_VOICE, durs=line_durs)
+        if not p.get("keep_hook"):
+            hook = ""  # the slide's own headline is the hook; don't cover it
+        words, engine = make_dialogue_voice([("N", t) for _, t in slides], {}, voice, work,
+                                            single_voice=p.get("voice_id") or DEFAULT_VOICE,
+                                            durs=line_durs, waits=waits)
     elif dialogue:
         words, engine = make_dialogue_voice(dialogue, p.get("voices") or {}, voice, work)
     else:
@@ -486,10 +511,11 @@ def main():
 
     # 3. segments: slide mode = one image per voice line (in order); otherwise equal slots
     if slides:
-        plan = [(media[min(i, len(media) - 1)], d) for i, d in enumerate(line_durs)]
+        plan = []
+        for (nums, _), d in zip(slides, line_durs):
+            nums = [k for k in nums if 1 <= k <= len(media)] or [min(len(plan) + 1, len(media))]
+            plan += [(media[k - 1], d / len(nums)) for k in nums]
         plan[-1] = (plan[-1][0], plan[-1][1] + (voice_end - sum(line_durs)))
-        if len(slides) != len(media):
-            log(f"note: {len(slides)} voice lines for {len(media)} images")
     else:
         plan = [(m, voice_end / len(media)) for m in media]
     seg_files = []
@@ -500,7 +526,7 @@ def main():
             offset = (i * seg) % max(d - seg, 1) if d > seg else 0
             segment_video(path, seg, out, offset)
         else:
-            segment_image(path, seg, out, i, zoom=0.04 if slides else 0.10)
+            segment_image(path, seg, out, i, zoom=(0.02 if seg < 3 else 0.04) if slides else 0.10)
         seg_files.append(out)
     # branded end card
     logo_path = None
@@ -521,6 +547,16 @@ def main():
     # 4. captions + hook + handle
     ass = work / "subs.ass"
     build_ass(words, hook, handle, total, accent, ass, strip=cfg.get("strip", ""), voice_end=voice_end)
+    if waits:
+        ev = []
+        for a, b in waits:
+            n = int(round(b - a))
+            for k in range(n):
+                ev.append(f"Dialogue: 3,{ts(a + k)},{ts(min(a + k + 1, b))},Hook,,0,0,0,,"
+                          f"{{\\an5\\pos({W - 150},{250})\\fs150}}{n - k}")
+            ev.append(f"Dialogue: 3,{ts(a)},{ts(b)},Sub,,0,0,0,,{{\\fs64}}COMMENT: A / B / C / D")
+        with open(ass, "a", encoding="utf-8") as fh:
+            fh.write("\n".join(ev) + "\n")
 
     # 5. final mix: logo, captions, voice -> Instagram-ready MP4
     inputs = ["-i", base, "-i", voice]
