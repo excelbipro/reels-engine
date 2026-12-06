@@ -548,6 +548,14 @@ def main():
     # 4. captions + hook + handle
     ass = work / "subs.ass"
     build_ass(words, hook, handle, total, accent, ass, strip=cfg.get("strip", ""), voice_end=voice_end)
+    if p.get("hook_top"):  # put the hook above the media instead of over it
+        lines = open(ass, encoding="utf-8").read().split("\n")
+        for k, ln in enumerate(lines):
+            if ln.startswith("Dialogue:") and ",Hook," in ln and "\\pos" not in ln:
+                f = ln.split(",", 9)
+                f[7] = "18"
+                lines[k] = ",".join(f)
+        open(ass, "w", encoding="utf-8").write("\n".join(lines))
     if waits:
         ev = []
         for a, b in waits:

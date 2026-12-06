@@ -1,0 +1,13 @@
+[
+ {"file": "q01.jpg", "topic": "Rigid Body — rod की string tension", "voice": "Rigid body dynamics", "answer": "B", "ok": true},
+ {"file": "q02.jpg", "topic": "Lorentz Force — specific charge q/m", "voice": "Lorentz force", "answer": "D", "ok": true},
+ {"file": "q03.jpg", "topic": "Circular motion — total mechanical energy", "voice": "Circular motion और energy", "answer": "C", "ok": true},
+ {"file": "q04.jpg", "topic": "Circuit (excluded: no correct option)", "voice": "", "answer": "", "ok": false},
+ {"file": "q05.jpg", "topic": "Rotation — pivoted rod की angular velocity", "voice": "Rotation", "answer": "B", "ok": true},
+ {"file": "q06.jpg", "topic": "SHM — maximum speed", "voice": "Simple harmonic motion", "answer": "B", "ok": true},
+ {"file": "q07.jpg", "topic": "Magnetic field — electron का radius", "voice": "Charged particle in magnetic field", "answer": "A", "ok": true},
+ {"file": "q08.jpg", "topic": "Work-Energy — incline पर speed", "voice": "Work, energy and power", "answer": "D", "ok": true},
+ {"file": "q09.jpg", "topic": "Current Electricity — wire cut into 5", "voice": "Combination of resistors", "answer": "D", "ok": true},
+ {"file": "q10.jpg", "topic": "Projectile (excluded: no correct option)", "voice": "", "answer": "", "ok": false},
+ {"file": "q11.jpg", "topic": "EMI — rod का induced emf", "voice": "Electromagnetic induction", "answer": "D", "ok": true}
+]
