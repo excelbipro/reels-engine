@@ -39,3 +39,11 @@ while d <= END and i + 1 < len(qs):
 json.dump({"days": days}, open(HERE / "schedule.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(f"{len(days)} days scheduled ({days[0]['date']} to {days[-1]['date']}); "
       f"{len(qs) - 2 * len(days)} question(s) left over")
+
+# one small file per day, read by Make each morning
+days_dir = HERE / "days"
+days_dir.mkdir(exist_ok=True)
+for f in days_dir.glob("*.json"):
+    f.unlink()
+for day in days:
+    json.dump(day, open(days_dir / f"{day['date']}.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
