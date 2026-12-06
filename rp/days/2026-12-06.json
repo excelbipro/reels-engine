@@ -4,7 +4,7 @@
  "day": 1,
  "topic": "Daily Challenge Day 1: Rigid Body — rod की string tension + Lorentz Force — specific charge q/m",
  "hook": "DAY 1 • COMMENT करो!",
- "script": "#1: Day 1 — आज के दो JEE questions! हर question के लिए सिर्फ़ आठ seconds। #1: Question one — Rigid body dynamics। पढ़ो और सोचो! [wait 8] #2: Question two — Lorentz force। Timer शुरू! [wait 8] #2: दोनों answers comment करो — सही answers कल के reel में। ऐसी daily practice के लिए RankPotential Google Play पर free है — link in bio।",
+ "script": "#1: Day 1 — अब आज के दो questions! हर question के लिए आठ seconds। #1: Question one — Rigid body dynamics। पढ़ो और सोचो! [wait 8] #2: Question two — Lorentz force। Timer शुरू! [wait 8] #2: दोनों answers comment करो — सही answers कल के reel में। ऐसी daily practice के लिए RankPotential Google Play पर free है — link in bio।",
  "caption": "🧠 RankPotential Daily Challenge — Day 1\nQ1: Rigid Body — rod की string tension\nQ2: Lorentz Force — specific charge q/m\n\nComment करो: Q1 ?, Q2 ? 👇 सही answers कल के reel में!\n\nDaily practice. Analyse. Rank up. 🚀\n📲 Download FREE on Google Play: https://play.google.com/store/apps/details?id=com.rankpotential.app",
  "hashtags": "#JEE2027 #JEEMains #JEEAdvanced #NEET2027 #Physics #PhysicsQuestions #DailyChallenge #MCQ #QuizTime #CommentYourAnswer #ExamPreparation #IITJEE #StudyMotivation #RankPotential #StudentsOfIndia",
  "video_url": "https://excelbipro.github.io/reels-engine/v/rp-day01-2026-12-06-r1.mp4",
@@ -13,5 +13,5 @@
   "B",
   "D"
  ],
- "payload": "{\"name\": \"rp-day01-2026-12-06-r1\", \"brand\": \"RankPotential\", \"hook\": \"DAY 1 • COMMENT करो!\", \"keep_hook\": true, \"hook_top\": true, \"speed\": 1.08, \"handle\": \"@rankpotential\", \"accent\": \"#F2B705\", \"clips\": \"https://raw.githubusercontent.com/excelbipro/reels-engine/main/rp/q01.jpg,https://raw.githubusercontent.com/excelbipro/reels-engine/main/rp/q02.jpg\", \"script\": \"#1: Day 1 — आज के दो JEE questions! हर question के लिए सिर्फ़ आठ seconds। #1: Question one — Rigid body dynamics। पढ़ो और सोचो! [wait 8] #2: Question two — Lorentz force। Timer शुरू! [wait 8] #2: दोनों answers comment करो — सही answers कल के reel में। ऐसी daily practice के लिए RankPotential Google Play पर free है — link in bio।\"}"
+ "payload": "{\"name\": \"rp-day01-2026-12-06-r1\", \"brand\": \"RankPotential\", \"hook\": \"DAY 1 • COMMENT करो!\", \"keep_hook\": true, \"hook_top\": true, \"speed\": 1.08, \"handle\": \"@rankpotential\", \"accent\": \"#F2B705\", \"clips\": \"https://raw.githubusercontent.com/excelbipro/reels-engine/main/rp/q01.jpg,https://raw.githubusercontent.com/excelbipro/reels-engine/main/rp/q02.jpg\", \"script\": \"#1: Day 1 — अब आज के दो questions! हर question के लिए आठ seconds। #1: Question one — Rigid body dynamics। पढ़ो और सोचो! [wait 8] #2: Question two — Lorentz force। Timer शुरू! [wait 8] #2: दोनों answers comment करो — सही answers कल के reel में। ऐसी daily practice के लिए RankPotential Google Play पर free है — link in bio।\", \"overlays\": []}"
 }

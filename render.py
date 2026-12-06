@@ -556,6 +556,16 @@ def main():
                 f[7] = "18"
                 lines[k] = ",".join(f)
         open(ass, "w", encoding="utf-8").write("\n".join(lines))
+    if slides and p.get("overlays"):  # e.g. a big "ANSWER: B" while a given voice line plays
+        starts = [sum(line_durs[:k]) for k in range(len(line_durs))]
+        ev = []
+        for o in p["overlays"]:
+            k = int(o.get("line", 1)) - 1
+            if 0 <= k < len(line_durs):
+                ev.append(f"Dialogue: 4,{ts(starts[k] + 0.1)},{ts(starts[k] + line_durs[k])},Hook,,0,0,0,,"
+                          f"{{\\an5\\pos({W // 2},1500)\\fs72}}{o['text']}")
+        with open(ass, "a", encoding="utf-8") as fh:
+            fh.write("\n".join(ev) + "\n")
     if waits:
         ev = []
         for a, b in waits:
