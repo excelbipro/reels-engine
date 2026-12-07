@@ -456,6 +456,8 @@ def segment_fullframe(img, dur, out):
 def main():
     raw = Path(sys.argv[1]).read_text() if len(sys.argv) > 1 else os.environ.get("PAYLOAD", "{}")
     p = json.loads(raw)
+    if isinstance(p.get("opts"), dict):  # extra settings packed together (GitHub allows max 10 fields)
+        p.update(p.pop("opts"))
     name = re.sub(r"[^A-Za-z0-9_-]", "-", p["name"])
     script = p["script"].strip()
     hook = (p.get("hook") or "").strip()

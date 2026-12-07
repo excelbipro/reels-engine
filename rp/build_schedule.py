@@ -28,8 +28,9 @@ while d <= END and i + 1 < len(qs):
     script = " ".join(lines)
     key = f"rp-day{n:02d}-{d.isoformat()}"
     payload = {"name": f"{key}-r1", "brand": "RankPotential", "hook": f"DAY {n} • COMMENT करो!",
-               "keep_hook": True, "hook_top": True, "speed": 1.08, "handle": "@rankpotential", "accent": "#F2B705",
-               "clips": ",".join(clips), "script": script, "overlays": overlays}
+               "handle": "@rankpotential", "accent": "#F2B705", "clips": ",".join(clips), "script": script,
+               "opts": {"keep_hook": True, "hook_top": True, "speed": 1.08, "overlays": overlays}}
+    assert len(payload) <= 10, "GitHub accepts at most 10 top-level fields"
     caption = (f"🧠 RankPotential Daily Challenge — Day {n}\n"
                f"Q1: {q1['topic']}\nQ2: {q2['topic']}\n\n"
                f"Comment करो: Q1 ?, Q2 ? 👇 सही answers कल के reel में!\n"
