@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-19",
+ "service": "Data Cleaning & Processing",
+ "folder_id": "1_0UMfzBt2r5eb4wKkpMtYecSK2JTT5jA",
+ "round": "C",
+ "topic": "Data Cleaning & Processing (round C)",
+ "hook": "CLEAN DATA = सही DECISION",
+ "keep_hook": true,
+ "hook_top": true,
+ "speed": 1.05,
+ "script": "#1: अच्छा decision अच्छे data से आता है — और अच्छा data सफ़ाई से। #2: Step one — duplicates हटाओ, पर smartly, ताकि जानकारी खो न जाए। #3: Step two — standardisation: dates, names, units और categories सब consistent। #4: Step three — missing values: सही logic से भरो, ज़रूरी हो तो flag करो। #5: Step four — validation rules, जो out-of-range और format errors पकड़ें। #6: Step five — format fixes, ताकि data आपके tools में सीधा चले। #7: Step six — इस पूरी process को one-click tool बना दो। #8: नतीजा? N/A और duplicates की जगह — validated data। #9: Assessment से documentation तक हम साथ रहते हैं। Free consultation के लिए link in bio।",
+ "caption": "CLEAN DATA = सही DECISION 🤔\nDuplicates, गलत dates, missing values… messy data से परेशान? 🧹\nहम उसे clean, validated और analysis-ready data में बदलते हैं — repeatable one-click tools के साथ।\n👉 Free consultation के लिए link in bio या excelbipro.com",
+ "hashtags": "#ExcelBIPro #DataCleaning #DataProcessing #DataQuality #CleanData #DataValidation #Excel #ExcelTips #Deduplication #MISReporting #MSME #SmallBusinessIndia #BusinessAutomation #DataAnalytics #Automation"
+}

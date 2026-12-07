@@ -1,0 +1,8 @@
+HOOK: DASHBOARD पर आज के NUMBERS हैं?
+#1: Data हर जगह, पर clear picture कहीं नहीं? Interactive Power BI dashboard।
+#2: अच्छा dashboard अच्छे data model से शुरू होता है — fast और accurate।
+#3: YoY growth, running totals, target vs actual — advanced DAX से।
+#4: Excel, SQL, CRM, accounting, ERP — data कहीं भी हो, एक model में।
+#5: Dashboard पर पिछले महीने के numbers? Scheduled refresh से हमेशा आज के।
+#6: Owner, sales head, branch manager — हर किसी को अपना view, mobile पर भी।
+#7: 5 से 7 ज़रूरी numbers, हर number source से verified, फिर team training। Free consultation — link in bio।

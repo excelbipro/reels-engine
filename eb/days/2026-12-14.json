@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-14",
+ "service": "Data Cleaning & Processing",
+ "folder_id": "1_0UMfzBt2r5eb4wKkpMtYecSK2JTT5jA",
+ "round": "B",
+ "topic": "Data Cleaning & Processing (round B)",
+ "hook": "आपका DATA गंदा है? साफ़ करते हैं!",
+ "keep_hook": true,
+ "hook_top": true,
+ "speed": 1.05,
+ "script": "#1: Reports गलत आ रही हैं? अक्सर problem formula नहीं, data होता है — raw और messy। #2: एक ही customer तीन बार? हम duplicates पहचानकर merge करते हैं, सबसे complete record रखकर। #3: कहीं 15-Jan, कहीं 2025/01/15? हर date, name और unit — एक ही format में। #4: खाली cells? सही fill logic, और जहाँ आपका decision चाहिए, वहाँ flag। #5: Impossible value या out-of-range entry? Validation rules उसे तुरंत पकड़ लेते हैं। #6: बिखरा हुआ layout? उसे clean table में बदलते हैं। #7: हर महीने वही सफ़ाई दोबारा? One-click repeatable tool बना देते हैं। #8: Messy data से validated, analysis-ready data — फ़र्क खुद देखिए। #9: पहले sample देखते हैं, rules तय करते हैं, फिर clean data और बदलावों की summary। Free consultation — link in bio।",
+ "caption": "आपका DATA गंदा है? साफ़ करते हैं! 🤔\nDuplicates, गलत dates, missing values… messy data से परेशान? 🧹\nहम उसे clean, validated और analysis-ready data में बदलते हैं — repeatable one-click tools के साथ।\n👉 Free consultation के लिए link in bio या excelbipro.com",
+ "hashtags": "#ExcelBIPro #DataCleaning #DataProcessing #DataQuality #CleanData #DataValidation #Excel #ExcelTips #Deduplication #MISReporting #MSME #SmallBusinessIndia #BusinessAutomation #DataAnalytics #Automation"
+}

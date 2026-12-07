@@ -1,0 +1,9 @@
+HOOK: PYTHON + VBA = आपका CUSTOM TOOL
+#1: ExcelBIPro का एक simple rule — tool उतना ही बड़ा, जितनी ज़रूरत। Python और VBA में, आपके process के हिसाब से।
+#2: Double-click करो, app खुले, और files आपके computer पर ही रहें — ये है desktop app।
+#3: Browser खोलो और काम शुरू — portals, payments और enquiry flows के साथ web apps।
+#4: Students के लिए, field staff के लिए, customers के लिए — Android apps।
+#5: और जो team Excel में comfortable है, उसके लिए existing workbook में ही buttons।
+#6: Shops से colleges तक — छोटी teams जिनका काम बहुत specific है, हम उन्हीं के लिए build करते हैं।
+#7: Crew tracking और job costing वाला construction CRM, और JEE-NEET students के लिए RankPotential।
+#8: College, consulting firm और handmade brand की websites भी हमारा काम है। अगला tool आपका हो सकता है — link in bio।

@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-31",
+ "service": "MIS Automation",
+ "folder_id": "12u7bSMG1a0V80DLgQD3o6WnuXx15U1aj",
+ "round": "B",
+ "topic": "MIS Automation (round B)",
+ "hook": "MONTH-END पर REPORT की भागदौड़?",
+ "keep_hook": true,
+ "hook_top": true,
+ "speed": 1.05,
+ "script": "#1: Month-end आते ही MIS की भागदौड़? Leadership को numbers time पर चाहिए। #2: Sales, collections, stock, production, expenses — daily, weekly, monthly MIS अपने आप। #3: कई branches, कई Excel files? Manual merging के बिना एक report। #4: Target मिला या नहीं? Budget vs actual, और variance automatic flag। #5: आपका management जैसे data देखना चाहता है, report वैसी ही। #6: पैसा कहाँ अटका है? Ageing reports और outstanding payment tracker। #7: सिर्फ़ problems सामने — shortages, overruns, missed targets। #8: MIS pack schedule पर, बिना याद दिलाए। #9: Audit, mapping, design, build और validation — फिर go-live। Free consultation — link in bio।",
+ "caption": "MONTH-END पर REPORT की भागदौड़? 🤔\nSales, collections, stock और expenses की MIS — हर दिन, हर हफ़्ते, हर महीने, automatically। 📊\nMulti-branch consolidation, KPI tracking और exception alerts के साथ।\n👉 Free consultation के लिए link in bio या excelbipro.com",
+ "hashtags": "#ExcelBIPro #MISReports #MISAutomation #MIS #Reporting #KPI #CashFlow #Receivables #BusinessIntelligence #ExcelAutomation #MSME #SmallBusinessIndia #ManagementReporting #BusinessAutomation #Dashboard"
+}

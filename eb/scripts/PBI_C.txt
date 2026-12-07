@@ -1,0 +1,8 @@
+HOOK: POWER BI — START से FINISH तक
+#1: Raw files से finished Power BI solution तक — पूरा काम एक जगह।
+#2: मज़बूत data modelling — ताकि dashboard आपके business के साथ grow करे।
+#3: Clean, reusable DAX measures — custom KPIs के लिए।
+#4: Multi-source integration — सारा data एक भरोसेमंद model में।
+#5: Automated refresh — numbers हमेशा latest।
+#6: Role-based views — हर screen के लिए optimized।
+#7: Business understanding से handover तक, एक clear process। Free consultation के लिए link in bio।

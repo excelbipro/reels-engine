@@ -1,0 +1,11 @@
+HOOK: TEMPLATES नहीं, ENGINEERED TOOLS
+#1: Manual Excel काम को एक भरोसेमंद process में बदलना — यही है Excel automation।
+#2: हर काम के लिए सही form — कभी desktop app, कभी web, कभी mobile, कभी बस एक Excel button।
+#3: Templates नहीं, engineered solutions — आपके काम के हिसाब से बने।
+#4: Legacy data recovery — corrupted fields वाली पुरानी DBF files से भी clean data।
+#5: Multi-file processing — merge, split, या department data consolidate।
+#6: Python desktop tools — standalone .exe, बिना coding।
+#7: Reconciliation — lookups और matching, errors की automatic flagging के साथ।
+#8: Scheduled reports — time पर, हर बार, बिना manual मेहनत।
+#9: VBA macros — data cleaning, merging और formatting एक click में।
+#10: Discovery, design, build, training और support। Free consultation के लिए link in bio।

@@ -1,0 +1,10 @@
+HOOK: आपका DATA गंदा है? साफ़ करते हैं!
+#1: Reports गलत आ रही हैं? अक्सर problem formula नहीं, data होता है — raw और messy।
+#2: एक ही customer तीन बार? हम duplicates पहचानकर merge करते हैं, सबसे complete record रखकर।
+#3: कहीं 15-Jan, कहीं 2025/01/15? हर date, name और unit — एक ही format में।
+#4: खाली cells? सही fill logic, और जहाँ आपका decision चाहिए, वहाँ flag।
+#5: Impossible value या out-of-range entry? Validation rules उसे तुरंत पकड़ लेते हैं।
+#6: बिखरा हुआ layout? उसे clean table में बदलते हैं।
+#7: हर महीने वही सफ़ाई दोबारा? One-click repeatable tool बना देते हैं।
+#8: Messy data से validated, analysis-ready data — फ़र्क खुद देखिए।
+#9: पहले sample देखते हैं, rules तय करते हैं, फिर clean data और बदलावों की summary। Free consultation — link in bio।
